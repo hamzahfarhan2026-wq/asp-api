@@ -1,6 +1,9 @@
 using asp_api.Data;
+using asp_api.IRepository;
+using asp_api.IServices;
+using asp_api.Repository;
+using asp_api.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,7 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddDbContext<applicationDbContext>(option => option.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")) );
 
-
+// Repository and service layers.
+builder.Services.AddScoped<IStudentRepo, StudentRepo>();
+builder.Services.AddScoped<IStudentService, StudentService>();
 
 //Register swagger eservice
 builder.Services.AddEndpointsApiExplorer();
@@ -26,4 +31,4 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
-app.Run();                                                  
+app.Run();

@@ -1,10 +1,6 @@
-﻿using asp_api.Data;
+﻿using asp_api.IServices;
 using asp_api.Model.Entity;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.Reflection.Metadata.Ecma335;
 
 namespace asp_api.Controllers
 {
@@ -12,33 +8,47 @@ namespace asp_api.Controllers
     [ApiController]
     public class StudentController : ControllerBase
     {
-        private readonly  applicationDbContext _context ;
-        public StudentController(applicationDbContext context)
+        private readonly IStudentService _studentService;
+
+        public StudentController(IStudentService studentService)
         {
-            _context = context;
+            _studentService = studentService;
         }
 
+        // GET: api/Student
+        [HttpGet]
+        public async Task<ActionResult<List<Student>>> GetStudent()
+        {
+            var result = await _studentService.GetStudent();
 
-        [HttpGet (Name = "getstudentlistapi")]
-        public async Task<List<Student>> GetStudent()
+            return Ok(result);
+        }
+
+        // GET: api/Student/5
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Student>> GetStudentById(int id)
+        {
+            var result = await _studentService.GetStudentById(id);
+
+            if (result == null)
             {
-            var result = await _context.Students.ToListAsync();
+                return NotFound();
+            }
 
-            return result;
+            return Ok(result);
         }
-        [HttpPost(Name = "createstudentapi")]
-        public async Task<Student> CreateStudent(Student student)
+
+        // POST: api/Student
+        [HttpPost]
+        public async Task<ActionResult<Student>> CreateStudent(Student student)
         {
-            // Id is database-generated (identity column); ignore any value sent by the client.
-            student.Id = 0;
+            var result = await _studentService.CreateStudent(student);
 
-            var result = await _context.Students.AddAsync(student);
-            await _context.SaveChangesAsync();
-
-            return student;
+            return Ok(result);
         }
 
-        [HttpPost("bulk", Name = "createstudentsbulkapi")]
+        // POST: api/Student/bulk
+        [HttpPost("bulk")]
         public async Task<ActionResult<List<Student>>> CreateStudents(List<Student> students)
         {
             if (students == null || students.Count == 0)
@@ -46,66 +56,37 @@ namespace asp_api.Controllers
                 return BadRequest("At least one student is required.");
             }
 
-            // Id is database-generated (identity column); ignore any value sent by the client.
-            foreach (var student in students)
-            {
-                student.Id = 0;
-            }
-
-            await _context.Students.AddRangeAsync(students);
-            await _context.SaveChangesAsync();
-
-            return Ok(students);
-        }
-
-        [HttpGet("{id}", Name = "GetStudentByid")]
-        public async Task<IActionResult> GetStudentById(int id)
-        {
-            var result = await _context.Students.FindAsync(id);
-
-            if (result == null)
-            {
-                return NotFound();
-            }
+            var result = await _studentService.CreateStudents(students);
 
             return Ok(result);
         }
 
-        [HttpPut("{id}", Name = "UpdateStudentById")]
+        // PUT: api/Student/5
+        [HttpPut("{id}")]
         public async Task<ActionResult<Student>> UpdateStudentById(int id, Student student)
         {
-            var result = await _context.Students.FindAsync(id);
+            var result = await _studentService.UpdateStudent(id, student);
 
             if (result == null)
             {
                 return NotFound("Student not found");
             }
 
-            result.Name = student.Name;
-            result.email = student.email;
-            result.studentstatus = student.studentstatus;
-
-            await _context.SaveChangesAsync();
-
             return Ok(result);
         }
 
-        [HttpDelete("{id}", Name = "DeleteStudentById")]
+        // DELETE: api/Student/5
+        [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteStudentById(int id)
         {
-            var student = await _context.Students.FindAsync(id);
+            var deleted = await _studentService.DeleteStudent(id);
 
-            if (student == null)
+            if (!deleted)
             {
                 return NotFound();
             }
 
-            _context.Students.Remove(student);
-            await _context.SaveChangesAsync();
-
             return NoContent();
         }
-
     }
-
 }
